@@ -1,0 +1,19 @@
+{
+  "name": "discord-release-announcement",
+  "version": "1.0",
+  "description": "Action for publishing discord release announcements",
+  "main": "index.js",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --platform=node --outfile=dist/index.js --external:@actions/*",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@actions/core": "3.0.1"
+  },
+  "keywords": [],
+  "author": "Toma",
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.25.5"
+  }
+}

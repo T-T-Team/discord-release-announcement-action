@@ -1,0 +1,76 @@
+name: Discord Release Announcement
+description: Publishes discord messages via webhook
+author: Toma
+
+branding:
+  icon: align-justify
+  color: blue
+
+inputs:
+  # Env specification
+  webhookUrl:
+    required: true
+    description: Discord webhook URL
+  # User definition
+  username:
+    required: false
+    description: Username
+    default: "Release bot"
+  avatarUrl:
+    required: false
+    description: Avatar URL
+    default: "https://cdn.discordapp.com/avatars/1308464796831711244/e886df028da3a37ad84b05e3fb0c3b8b.webp?size=32"
+  # Content specification
+  message:
+    required: false
+    description: "Additional message content above embed, such as role tags etc"
+    default: ""
+  title:
+    required: true
+    description: "Mod title"
+  homepage:
+    required: true
+    description: "Mod homepage"
+  changelog:
+    required: false
+    description: "Mod changelog"
+    default: "No changelog provided"
+  color:
+    required: true
+    description: "Embed color"
+  iconUrl:
+    required: true
+    description: "Mod thumbnail"
+  note:
+    required: false
+    description: "Embed footer note"
+    default: ""
+  # Content links
+  curseForgeUrl:
+    required: false
+    description: "Mod CurseForge homepage URL"
+    default: ""
+  modrinthUrl:
+    required: false
+    description: "Modrinth homepage URL"
+    default: ""
+  sourcesUrl:
+    required: false
+    description: "Mod sources URL - github, gitlab, bitbucket, etc"
+    default: ""
+  donationUrl:
+    required: false
+    description: "Mod donation URL"
+    default: ""
+  issueTrackerUrl:
+    required: false
+    description: "Mod issue tracker URL"
+    default: ""
+  wikiUrl:
+    required: false
+    description: "Mod wiki URL"
+    default: ""
+
+runs:
+  using: node20
+  main: dist/index.js
