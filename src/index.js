@@ -27,7 +27,8 @@ const inputs = {
   sourcesUrl: actions.getInput("sources-url"),
   donationUrl: actions.getInput("donation-url"),
   issueTrackerUrl: actions.getInput("issue-tracker-url"),
-  wikiUrl: actions.getInput("wiki-url")
+  wikiUrl: actions.getInput("wiki-url"),
+  debug: actions.getBooleanInput("debug-mode")
 };
 
 const fieldSpecifications = [
@@ -46,22 +47,26 @@ async function main() {
     actions.debug(JSON.stringify(payload, null, 2));
   }
   actions.info("Sending Discord notification...");
-  const response = await fetch(inputs.webhookUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(payload)
-  });
-  if (!response.ok) {
-    const body = await response.text();
-    if (actions.isDebug()) {
-      actions.debug("Response content:");
-      actions.debug(body);
+  if (inputs.debug) {
+    actions.info(`DEBUG MODE ENABLED - LOGGING PAYLOAD ONLY\n${JSON.stringify(payload, null, 2)}`);
+  } else {
+    const response = await fetch(inputs.webhookUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) {
+      const body = await response.text();
+      if (actions.isDebug()) {
+        actions.debug("Response content:");
+        actions.debug(body);
+      }
+      throw new Error(`Failed to trigger webhook: ${response.status} ${response.statusText}: ${body}`);
     }
-    throw new Error(`Failed to trigger webhook: ${response.status} ${response.statusText}: ${body}`);
+    actions.info("Webhook triggered successfully");
   }
-  actions.info("Webhook triggered successfully");
 }
 
 function buildPayload() {

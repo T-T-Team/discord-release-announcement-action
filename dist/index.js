@@ -2179,7 +2179,11 @@ var require_request = __commonJS({
           } else if (typeof val[i] === "object") {
             throw new InvalidArgumentError(`invalid ${key} header`);
           } else {
-            arr.push(`${val[i]}`);
+            const str = `${val[i]}`;
+            if (!isValidHeaderValue(str)) {
+              throw new InvalidArgumentError(`invalid ${key} header`);
+            }
+            arr.push(str);
           }
         }
         val = arr;
@@ -2191,6 +2195,9 @@ var require_request = __commonJS({
         val = "";
       } else {
         val = `${val}`;
+        if (!isValidHeaderValue(val)) {
+          throw new InvalidArgumentError(`invalid ${key} header`);
+        }
       }
       if (headerName === "host") {
         if (request.host !== null) {
@@ -5921,6 +5928,7 @@ var require_client_h1 = __commonJS({
       RequestContentLengthMismatchError,
       ResponseContentLengthMismatchError,
       RequestAbortedError,
+      InvalidArgumentError,
       HeadersTimeoutError,
       HeadersOverflowError,
       SocketError,
@@ -6647,8 +6655,16 @@ var require_client_h1 = __commonJS({
         }
         body = bodyStream.stream;
         contentLength = bodyStream.length;
-      } else if (util.isBlobLike(body) && request.contentType == null && body.type) {
-        headers.push("content-type", body.type);
+      } else if (util.isBlobLike(body) && request.contentType == null) {
+        const contentType = body.type;
+        if (contentType) {
+          const contentTypeValue = `${contentType}`;
+          if (!util.isValidHeaderValue(contentTypeValue)) {
+            util.errorRequest(client, request, new InvalidArgumentError("invalid content-type header"));
+            return false;
+          }
+          headers.push("content-type", contentTypeValue);
+        }
       }
       if (body && typeof body.read === "function") {
         body.read(0);
@@ -9200,6 +9216,24 @@ var require_retry_handler = __commonJS({
       const current = Date.now();
       return new Date(retryAfter).getTime() - current;
     }
+    function validatePartialResponseContentLength(headers, range, statusCode, retryCount) {
+      const contentLength = headers["content-length"];
+      if (contentLength == null) {
+        return null;
+      }
+      if (!Number.isFinite(range.start) || !Number.isFinite(range.end)) {
+        return null;
+      }
+      const length = Number(contentLength);
+      const expectedLength = range.end - range.start + 1;
+      if (!Number.isFinite(length) || length !== expectedLength) {
+        return new RequestRetryError("Content-Length mismatch", statusCode, {
+          headers,
+          data: { count: retryCount }
+        });
+      }
+      return null;
+    }
     var RetryHandler = class _RetryHandler {
       constructor(opts, handlers) {
         const { retryOptions, ...dispatchOpts } = opts;
@@ -9372,6 +9406,11 @@ var require_retry_handler = __commonJS({
             );
             return false;
           }
+          const contentLengthError = validatePartialResponseContentLength(headers, contentRange, statusCode, this.retryCount);
+          if (contentLengthError != null) {
+            this.abort(contentLengthError);
+            return false;
+          }
           const { start, size, end = size - 1 } = contentRange;
           assert(this.start === start, "content-range mismatch");
           assert(this.end == null || this.end === end, "content-range mismatch");
@@ -9388,6 +9427,11 @@ var require_retry_handler = __commonJS({
                 resume,
                 statusMessage
               );
+            }
+            const contentLengthError = validatePartialResponseContentLength(headers, range, statusCode, this.retryCount);
+            if (contentLengthError != null) {
+              this.abort(contentLengthError);
+              return false;
             }
             const { start, size, end = size - 1 } = range;
             assert(
@@ -16234,14 +16278,48 @@ var require_util6 = __commonJS({
       for (let i = 0; i < path.length; ++i) {
         const code = path.charCodeAt(i);
         if (code < 32 || // exclude CTLs (0-31)
-        code === 127 || // DEL
+        code > 126 || // exclude DEL and non-ascii
         code === 59) {
           throw new Error("Invalid cookie path");
         }
       }
     }
+    function isLetterOrDigit(code) {
+      return code >= 48 && code <= 57 || // 0-9
+      code >= 65 && code <= 90 || // A-Z
+      code >= 97 && code <= 122;
+    }
     function validateCookieDomain(domain) {
-      if (domain.startsWith("-") || domain.endsWith(".") || domain.endsWith("-")) {
+      if (domain === " ") {
+        return;
+      }
+      if (domain.length > 255) {
+        throw new Error("Invalid cookie domain");
+      }
+      let labelLength = 0;
+      for (let i = 0; i < domain.length; ++i) {
+        const code = domain.charCodeAt(i);
+        if (code === 46) {
+          if (labelLength === 0) {
+            throw new Error("Invalid cookie domain");
+          }
+          if (domain.charCodeAt(i - 1) === 45) {
+            throw new Error("Invalid cookie domain");
+          }
+          labelLength = 0;
+          continue;
+        }
+        if (labelLength === 0 && !isLetterOrDigit(code)) {
+          throw new Error("Invalid cookie domain");
+        }
+        if (!isLetterOrDigit(code) && code !== 45) {
+          throw new Error("Invalid cookie domain");
+        }
+        if (++labelLength > 63) {
+          throw new Error("Invalid cookie domain");
+        }
+      }
+      if (labelLength === 0 || domain.charCodeAt(domain.length - 1) === 45) {
         throw new Error("Invalid cookie domain");
       }
     }
@@ -16324,7 +16402,11 @@ var require_util6 = __commonJS({
           throw new Error("Invalid unparsed");
         }
         const [key, ...value] = part.split("=");
-        out.push(`${key.trim()}=${value.join("=")}`);
+        const trimmedKey = key.trim();
+        const joinedValue = value.join("=");
+        validateCookieName(trimmedKey);
+        validateCookieValue(joinedValue);
+        out.push(`${trimmedKey}=${joinedValue}`);
       }
       return out.join("; ");
     }
@@ -21703,22 +21785,23 @@ var DONATION_HOST_MAPPING = [
   { filter: "ko-fi.com", name: "Ko-fi" }
 ];
 var inputs = {
-  webhookUrl: actions.getInput("webhookUrl"),
+  webhookUrl: actions.getInput("webhook-url"),
   username: actions.getInput("username"),
-  avatarUrl: actions.getInput("avatarUrl"),
+  avatarUrl: actions.getInput("avatar-url"),
   message: actions.getInput("message"),
   title: actions.getInput("title"),
   homepage: actions.getInput("homepage"),
   changelog: actions.getInput("changelog"),
   color: actions.getInput("color"),
-  iconUrl: actions.getInput("iconUrl"),
+  iconUrl: actions.getInput("icon-url"),
   note: actions.getInput("note"),
-  curseForgeUrl: actions.getInput("curseForgeUrl"),
-  modrinthUrl: actions.getInput("modrinthUrl"),
-  sourcesUrl: actions.getInput("sourcesUrl"),
-  donationUrl: actions.getInput("donationUrl"),
-  issueTrackerUrl: actions.getInput("issueTrackerUrl"),
-  wikiUrl: actions.getInput("wikiUrl")
+  curseForgeUrl: actions.getInput("curseforge-url"),
+  modrinthUrl: actions.getInput("modrinth-url"),
+  sourcesUrl: actions.getInput("sources-url"),
+  donationUrl: actions.getInput("donation-url"),
+  issueTrackerUrl: actions.getInput("issue-tracker-url"),
+  wikiUrl: actions.getInput("wiki-url"),
+  debug: actions.getBooleanInput("debug-mode")
 };
 var fieldSpecifications = [
   { src: inputs.curseForgeUrl, title: "CurseForge", text: "Download", inline: true },
@@ -21735,22 +21818,27 @@ async function main() {
     actions.debug(JSON.stringify(payload, null, 2));
   }
   actions.info("Sending Discord notification...");
-  const response = await fetch(inputs.webhookUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(payload)
-  });
-  if (!response.ok) {
-    const body = await response.text();
-    if (actions.isDebug()) {
-      actions.debug("Response content:");
-      actions.debug(body);
+  if (inputs.debug) {
+    actions.info(`DEBUG MODE ENABLED - LOGGING PAYLOAD ONLY
+${JSON.stringify(payload, null, 2)}`);
+  } else {
+    const response = await fetch(inputs.webhookUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) {
+      const body = await response.text();
+      if (actions.isDebug()) {
+        actions.debug("Response content:");
+        actions.debug(body);
+      }
+      throw new Error(`Failed to trigger webhook: ${response.status} ${response.statusText}: ${body}`);
     }
-    throw new Error(`Failed to trigger webhook: ${response.status} ${response.statusText}: ${body}`);
+    actions.info("Webhook triggered successfully");
   }
-  actions.info("Webhook triggered successfully");
 }
 function buildPayload() {
   return {

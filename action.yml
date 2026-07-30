@@ -70,6 +70,10 @@ inputs:
     required: false
     description: "Mod wiki URL"
     default: ""
+  debug-mode:
+    required: false
+    description: "Debug mode - does not actually trigger the webhooks, logs webhook payload to console"
+    default: "false"
 
 runs:
   using: node24
