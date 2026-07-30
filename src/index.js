@@ -12,22 +12,22 @@ const DONATION_HOST_MAPPING = [
   { filter: "ko-fi.com", name: "Ko-fi" }
 ];
 const inputs = {
-  webhookUrl: actions.getInput("webhookUrl"),
+  webhookUrl: actions.getInput("webhook-url"),
   username: actions.getInput("username"),
-  avatarUrl: actions.getInput("avatarUrl"),
+  avatarUrl: actions.getInput("avatar-url"),
   message: actions.getInput("message"),
   title: actions.getInput("title"),
   homepage: actions.getInput("homepage"),
   changelog: actions.getInput("changelog"),
   color: actions.getInput("color"),
-  iconUrl: actions.getInput("iconUrl"),
+  iconUrl: actions.getInput("icon-url"),
   note: actions.getInput("note"),
-  curseForgeUrl: actions.getInput("curseForgeUrl"),
-  modrinthUrl: actions.getInput("modrinthUrl"),
-  sourcesUrl: actions.getInput("sourcesUrl"),
-  donationUrl: actions.getInput("donationUrl"),
-  issueTrackerUrl: actions.getInput("issueTrackerUrl"),
-  wikiUrl: actions.getInput("wikiUrl")
+  curseForgeUrl: actions.getInput("curseforge-url"),
+  modrinthUrl: actions.getInput("modrinth-url"),
+  sourcesUrl: actions.getInput("sources-url"),
+  donationUrl: actions.getInput("donation-url"),
+  issueTrackerUrl: actions.getInput("issue-tracker-url"),
+  wikiUrl: actions.getInput("wiki-url")
 };
 
 const fieldSpecifications = [

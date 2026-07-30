@@ -8,7 +8,7 @@ branding:
 
 inputs:
   # Env specification
-  webhookUrl:
+  webhook-url:
     required: true
     description: Discord webhook URL
   # User definition
@@ -16,7 +16,7 @@ inputs:
     required: false
     description: Username
     default: "Release bot"
-  avatarUrl:
+  avatar-url:
     required: false
     description: Avatar URL
     default: "https://cdn.discordapp.com/avatars/1308464796831711244/e886df028da3a37ad84b05e3fb0c3b8b.webp?size=32"
@@ -38,7 +38,7 @@ inputs:
   color:
     required: true
     description: "Embed color"
-  iconUrl:
+  icon-url:
     required: true
     description: "Mod thumbnail"
   note:
@@ -46,27 +46,27 @@ inputs:
     description: "Embed footer note"
     default: ""
   # Content links
-  curseForgeUrl:
+  curseforge-url:
     required: false
     description: "Mod CurseForge homepage URL"
     default: ""
-  modrinthUrl:
+  modrinth-url:
     required: false
     description: "Modrinth homepage URL"
     default: ""
-  sourcesUrl:
+  sources-url:
     required: false
     description: "Mod sources URL - github, gitlab, bitbucket, etc"
     default: ""
-  donationUrl:
+  donation-url:
     required: false
     description: "Mod donation URL"
     default: ""
-  issueTrackerUrl:
+  issue-tracker-url:
     required: false
     description: "Mod issue tracker URL"
     default: ""
-  wikiUrl:
+  wiki-url:
     required: false
     description: "Mod wiki URL"
     default: ""
